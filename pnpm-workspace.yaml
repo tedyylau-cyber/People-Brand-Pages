@@ -1,0 +1,12 @@
+allowBuilds:
+  esbuild: true
+  sharp: true
+  unrs-resolver: true
+  workerd: true
+
+onlyBuiltDependencies:
+  - esbuild
+  - resolve
+  - sharp
+  - unrs-resolver
+  - workerd
