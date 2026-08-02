@@ -8,7 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const protocol = requestHeaders.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   const origin = `${protocol}://${host}`;
   const title = "Greater China People Brand Perspective";
-  const description = "A private strategic perspective on Marriott People Brand in Greater China.";
+  const description = "A strategic perspective on Marriott People Brand and the career possibilities that can begin with Be.";
   const previewImage = new URL("/og.png", origin).toString();
 
   return {
