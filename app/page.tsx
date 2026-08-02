@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import JourneyExperience from "./journey-experience";
 
 type Language = "en" | "zh";
 type PillarKey = "begin" | "belong" | "become";
@@ -14,32 +15,32 @@ const sectionIds = ["home", "meaning", "opportunities", "roadmap", "capabilities
 
 const heroScenes = [
   {
-    image: assetPath("/images/hero-begin-exterior.png"),
+    image: assetPath("/images/hero-begin-exterior.webp"),
     en: { stage: "Meet Marriott", label: "Begin.", note: "Find a career that fulfills your purpose." },
     zh: { stage: "遇见万豪", label: "加入。", note: "找到一份能实现你目标的职业。" },
   },
   {
-    image: assetPath("/images/hero-luminous.png"),
+    image: assetPath("/images/hero-luminous.webp"),
     en: { stage: "Work at Marriott", label: "Belong.", note: "Be part of something bigger than yourself." },
     zh: { stage: "在万豪工作", label: "归属。", note: "成为比自己更伟大的事业的一部分。" },
   },
   {
-    image: assetPath("/images/hero-become-rooftop.png"),
+    image: assetPath("/images/hero-become-rooftop.webp"),
     en: { stage: "Grow with Marriott", label: "Become.", note: "Discover your own future." },
     zh: { stage: "与万豪共同成长", label: "成长。", note: "探索你自己的未来。" },
   },
 ] as const;
 
 const pillarVisuals: Record<PillarKey, string> = {
-  begin: assetPath("/images/pillar-begin-v2.png"),
-  belong: assetPath("/images/pillar-belong-v2.png"),
-  become: assetPath("/images/pillar-become-v2.png"),
+  begin: assetPath("/images/pillar-begin-v2.webp"),
+  belong: assetPath("/images/pillar-belong-v2.webp"),
+  become: assetPath("/images/pillar-become-v2.webp"),
 };
 
 const opportunityVisuals = [
-  assetPath("/images/opportunity-be-v2.png"),
-  assetPath("/images/opportunity-career-v2.png"),
-  assetPath("/images/opportunity-relationship-v2.png"),
+  assetPath("/images/opportunity-be-v2.webp"),
+  assetPath("/images/opportunity-career-v2.webp"),
+  assetPath("/images/opportunity-relationship-v2.webp"),
 ] as const;
 
 const copy = {
@@ -170,7 +171,7 @@ const copy = {
     heroAccent: "Be",
     heroTail: "，贯穿每一段职业旅程。",
     heroBody:
-      "人才品牌让万豪的雇主价值主张贯穿完整的人才旅程——从最初认识万豪，到选择加入、在这里归属和成长，以及保持联系。",
+      "人才品牌让万豪的雇主价值主张贯穿完整的人才旅程——从最初认识万豪，到选择加入、在这里归属和成长，以及离开后保持联系。",
     explore: "我的思考",
     presenter: "为与 Clara 的一次聚焦对话而设计",
     notesButton: "演示讲稿",
@@ -382,6 +383,7 @@ export default function Home() {
   const [introProgress, setIntroProgress] = useState(0);
   const [introExiting, setIntroExiting] = useState(false);
   const [activePhase, setActivePhase] = useState<number | null>(null);
+  const [showJourneyExperience, setShowJourneyExperience] = useState(false);
   const introVideoRef = useRef<HTMLVideoElement>(null);
   const text = useMemo(() => copy[language], [language]);
   const activeNote = speakerNotes[language][activeSection as keyof typeof speakerNotes.en];
@@ -389,6 +391,21 @@ export default function Home() {
   useEffect(() => {
     document.documentElement.lang = language === "en" ? "en" : "zh-CN";
   }, [language]);
+
+  useEffect(() => {
+    const syncJourneyView = () => {
+      const isJourney = window.location.hash === "#career-journey";
+      setShowJourneyExperience(isJourney);
+      if (isJourney) setShowIntro(false);
+    };
+    syncJourneyView();
+    window.addEventListener("hashchange", syncJourneyView);
+    window.addEventListener("popstate", syncJourneyView);
+    return () => {
+      window.removeEventListener("hashchange", syncJourneyView);
+      window.removeEventListener("popstate", syncJourneyView);
+    };
+  }, []);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -476,6 +493,30 @@ export default function Home() {
     }
   };
 
+  const openJourneyExperience = () => {
+    window.history.pushState({ careerJourney: true }, "", "#career-journey");
+    setShowSpeakerNotes(false);
+    setShowJourneyExperience(true);
+  };
+
+  const closeJourneyExperience = () => {
+    window.history.replaceState({}, "", `${window.location.pathname}${window.location.search}`);
+    setShowJourneyExperience(false);
+    window.requestAnimationFrame(() => {
+      document.getElementById("opportunities")?.scrollIntoView({ behavior: "auto", block: "start" });
+    });
+  };
+
+  if (showJourneyExperience) {
+    return (
+      <JourneyExperience
+        language={language}
+        onToggleLanguage={() => setLanguage((current) => (current === "en" ? "zh" : "en"))}
+        onClose={closeJourneyExperience}
+      />
+    );
+  }
+
   return (
     <main className={`site-shell lang-${language} ${showIntro ? "intro-running" : "intro-complete"}`}>
       {showIntro ? (
@@ -494,6 +535,10 @@ export default function Home() {
               setIntroProgress(video.duration ? video.currentTime / video.duration : 0);
             }}
           >
+            <source
+              src={assetPath("/brand/be-opening-film-optimized.webm")}
+              type='video/webm; codecs="av01.0.05M.08, opus"'
+            />
             <source src={assetPath("/brand/be-opening-film-optimized.mp4")} type="video/mp4" />
           </video>
           <div className="be-intro-video-shade" aria-hidden="true" />
@@ -700,6 +745,12 @@ export default function Home() {
                 <h3>{item.title}</h3>
                 <ul>{item.details.map((detail) => <li key={detail}>{detail}</li>)}</ul>
                 <strong>{item.outcome}</strong>
+                {index === 1 ? (
+                  <button className="opportunity-prototype-link" onClick={openJourneyExperience}>
+                    <span>{language === "en" ? "Experience the prototype" : "进入职业旅程原型"}</span>
+                    <i aria-hidden="true">→</i>
+                  </button>
+                ) : null}
               </div>
             </article>
           ))}
